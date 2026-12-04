@@ -163,7 +163,7 @@ Bukan pekerjaan kode, tapi jangan dilewat.
       PIN bawaannya ada di seeder yang masuk git.
 - [ ] **PIN `admin` di produksi TIDAK ikut berubah oleh seeder.** Seeder
       create-if-missing, dan akun `admin` sudah ada di DB produksi, jadi
-      `db:seed` akan melewatinya. PIN bawaan di seeder diubah jadi `463696`
+      `db:seed` akan melewatinya. PIN bawaan di seeder diubah jadi `<ADMIN_PIN>`
       (2026-08-15) hanya berlaku untuk instalasi baru. Untuk produksi, setel
       manual lewat Manajemen Akun.
 - [ ] **Pastikan kredensial lama sudah mati.** `public/js/auth.js` yang berisi
@@ -247,7 +247,7 @@ Visi: `AI_AGENT_MULTI_TENANT_ARCHITECTURE.md`. Peta fase + statusnya:
       `tests/Feature/ImportTenantTest.php` sebagai contoh impor. Sudah diganti sintetis
       di working tree 2026-08-20, tapi **penggantian itu tidak menghapus jejaknya dari
       riwayat** - siapa pun bisa `git log -p` dan membacanya. Pemilik perlu memutuskan:
-      (a) terima sebagai sudah terlanjur, seperti PIN `463696`; atau (b) tulis ulang
+      (a) terima sebagai sudah terlanjur, seperti PIN `<ADMIN_PIN>`; atau (b) tulis ulang
       riwayat (`git filter-repo`) lalu force push, yang memutus semua klon yang ada.
       Yang tidak boleh: menganggapnya beres hanya karena working tree sudah bersih.
 

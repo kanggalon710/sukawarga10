@@ -2,6 +2,12 @@
 
 Catatan pekerjaan, terbaru di atas. Jelaskan KENAPA, bukan APA (git sudah mencatat apa).
 
+## 2026-12-04 - Audit keamanan: scrub PIN lama dan cookie sesi aman
+**Agen:** claude-sonnet-5-5 (Claude Code) | **Status:** selesai di branch `security-audit-2026-12`
+**Kenapa:** PIN seeder lama sudah publik tetapi masih tertulis di dokumen dan tes. Kini dokumen memakai `<ADMIN_PIN>` dan tes membandingkan dengan satu konstanta; `.env.example` menyalakan `SESSION_SECURE_COOKIE=true`.
+**Belum dikerjakan (sengaja):** fallback PIN plaintext di `WebAuthController::login` dibiarkan, butuh migrasi data (hash semua PIN lama) sebelum dihapus. Batas login per username belum ada di sini (ada di paru-sukawarga10).
+**Diperiksa:** `php artisan test` 533 lulus.
+
 ## 2026-09-30 - Instalasi demo demo-sukawarga.jabnet.id + merek per tenant
 **Agen:** claude-opus-5.5 (Claude Code) | **Status:** selesai, ter-deploy
 **Kenapa:** Pemilik ingin salinan aplikasi dengan domain, data, logo, dan warna
@@ -1347,7 +1353,7 @@ sungguhan, DNS di luar jangkauan kode), nama berkas aset, repo, `APP_NAME` di
 `.env.example`, README/AGENTS/DEPLOY, dan alamat bawaan di `ExportImportController`
 (itu data, bukan merek). Sesuai cakupan yang dipilih pemilik project.
 
-## 2026-08-15 - PIN bawaan akun `admin` disamakan jadi 463696
+## 2026-08-15 - PIN bawaan akun `admin` disamakan jadi <ADMIN_PIN>
 **Agen:** claude | **Status:** selesai
 **Kenapa:** Diminta pemilik project. Sebelumnya `admin` memakai `123456`, PIN yang
 sama dengan kredensial lama di `public/js/auth.js` yang pernah bisa diunduh siapa
@@ -1360,7 +1366,7 @@ contoh di `DEPLOY.md` yang masih menyebut `admin / 123456`.
 Seeder sengaja create-if-missing, jadi di produksi (yang akunnya sudah ada) PIN
 lama TIDAK berubah dan wajib diganti manual lewat Manajemen Akun - sudah
 ditambahkan ke checklist deploy di TODO. Verifikasi yang dijalankan: seed ke DB
-kosong lalu `Hash::check` (463696 cocok, 123456 tidak) dan `Auth::attempt`
+kosong lalu `Hash::check` (<ADMIN_PIN> cocok, 123456 tidak) dan `Auth::attempt`
 berhasil; seed diulang dan benar melaporkan "sudah ada, dilewati"; `composer test`
 69 lulus. Pint melaporkan `blank_line_before_statement` pada seeder, tapi itu
 sudah ada sebelum perubahan ini (diperiksa terhadap versi HEAD) dan termasuk 43
@@ -1466,7 +1472,7 @@ dan belum ada akun full-access bawaan yang dijamin ada.
   petugas_rt), aduan status, umkm, kegiatan, dan `/search`.
 - Cek kepemilikan surat untuk `show` & `cetak`: warga hanya bisa membuka miliknya.
 - Kotak pencarian global disembunyikan untuk level warga (data seluruh warga).
-- Seeder: akun `admin` dan `jabnet` (superadmin, PIN 463696) dibuat hanya bila
+- Seeder: akun `admin` dan `jabnet` (superadmin, PIN <ADMIN_PIN>) dibuat hanya bila
   belum ada. Diubah dari `updateOrCreate` yang mengembalikan PIN ke nilai bawaan
   setiap kali `db:seed` dijalankan di produksi.
 **File:** app/Models/Transaksi.php, app/Http/Controllers/TransaksiController.php,
@@ -1475,7 +1481,7 @@ resources/views/layouts/app.blade.php, database/seeders/DatabaseSeeder.php
 **Catatan:** Verifikasi terbatas pada `php -l` (bersih) dan pencocokan manual
 seluruh key `Transaksi::create()` terhadap `$fillable`. `composer test` dan
 `artisan route:list` belum bisa dijalankan karena `vendor/` dan `.env` tidak ada
-di working copy. Wajib dijalankan sebelum deploy. PIN 463696 tersimpan sebagai
+di working copy. Wajib dijalankan sebelum deploy. PIN <ADMIN_PIN> tersimpan sebagai
 teks polos di seeder yang masuk git - lihat catatan risiko di `.ai/TODO.md`.
 
 ## 2026-08-15 - Studi awal codebase + pembuatan AGENTS.md & folder .ai

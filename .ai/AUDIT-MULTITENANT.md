@@ -167,7 +167,7 @@ Additive dulu, destructive belakangan. Nama tabel final belum dikunci (§43).
 5. **`resetData`/`removeDuplicates`** lintas tenant (lihat §4 butir 8).
 6. **Audit log belum memenuhi §22**: tanpa org, `before/after`, `user_agent`;
    belum mencatat `view_sensitive_data`/`export`; impersonation belum ada.
-7. Warisan yang sudah tercatat: PIN `463696` publik di riwayat git (perlakukan
+7. Warisan yang sudah tercatat: PIN `<ADMIN_PIN>` publik di riwayat git (perlakukan
    bocor), akun legacy di DB produksi, `sukawarga10.jabnet.id` masih hidup.
 
 ## 9. Risiko migrasi

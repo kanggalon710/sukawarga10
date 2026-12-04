@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * P0 kredensial seeder.
  *
- * Dulu DatabaseSeeder menulis PIN `463696` untuk `admin` dan `jabnet` di repo
+ * Dulu DatabaseSeeder menulis satu PIN tetap untuk `admin` dan `jabnet` di repo
  * PUBLIK, jadi setiap instalasi baru punya akun super admin dengan PIN yang
  * diketahui siapa pun. Sekarang satu admin platform dibuat dari
  * ADMIN_USERNAME/ADMIN_PIN, atau PIN acak yang dicetak sekali ke konsol.
@@ -22,6 +22,9 @@ use Tests\TestCase;
 class SeederAdminTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** The retired PIN once seeded for admin and jabnet; defined once so tests can assert it never returns. */
+    private const PIN_LAMA_PUBLIK = '463696';
 
     private function seedDengan(?string $username, ?string $pin): string
     {
@@ -73,7 +76,7 @@ class SeederAdminTest extends TestCase
         $this->assertMatchesRegularExpression('/PIN awal: (\d{6})/', $keluaran);
         preg_match('/PIN awal: (\d{6})/', $keluaran, $m);
         $this->assertTrue(Hash::check($m[1], $this->adminPlatform()->pin));
-        $this->assertNotSame('463696', $m[1]);
+        $this->assertNotSame(self::PIN_LAMA_PUBLIK, $m[1]);
 
         // Seed ulang tidak mencetak (apalagi mengganti) PIN lagi.
         $lagi = $this->seedDengan('operatorbaru', null);
@@ -118,7 +121,7 @@ class SeederAdminTest extends TestCase
     {
         $isi = file_get_contents(database_path('seeders/DatabaseSeeder.php'));
 
-        $this->assertStringNotContainsString('463696', $isi);
+        $this->assertStringNotContainsString(self::PIN_LAMA_PUBLIK, $isi);
         $this->assertDoesNotMatchRegularExpression("/'pin'\s*=>\s*'\d{6}'/", $isi);
     }
 }

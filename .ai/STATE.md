@@ -49,6 +49,8 @@ Tidak ada pekerjaan setengah jadi. Berikutnya: Phase 2 dari
 - Rahasia MPWA hanya lewat `AppSetting::simpanRahasia()/rahasia()`; `simpan()` menolaknya.
 - `DemoSeeder` menghapus SEMUA domain di DB-nya; pengamannya APP_URL==DEMO_HOST + DB kosong.
 - Tes yang memakai `Http::fake` dua kali: stub pertama menang; pakai closure bersaklar.
+- `.env.example` kini `SESSION_SECURE_COOKIE=true`: dev lokal lewat http:// wajib menimpanya ke false.
+- Fallback PIN plaintext di `WebAuthController::login` masih ada (butuh migrasi hash data lama dulu).
 
 ## Recently touched
 claude-opus-5.5 (Claude Code), 2026-09-30: `app/Services/{MerekAplikasi,PenyimpanBerkas,

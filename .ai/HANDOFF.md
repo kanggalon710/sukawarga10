@@ -31,7 +31,7 @@ alamat, nomor HP) di dalamnya. Perlakukan setiap perubahan sesuai bobot itu.
 
 **Repositori ini PUBLIK.** Jangan pernah menaruh kredensial, kunci API, atau
 data warga di dalam kode atau commit. Yang sudah terlanjur: PIN superadmin
-`463696` ada di `database/seeders/DatabaseSeeder.php` dan sudah masuk riwayat
+`<ADMIN_PIN>` ada di `database/seeders/DatabaseSeeder.php` dan sudah masuk riwayat
 git publik. Itu keputusan sadar pemilik project (lihat `.ai/TODO.md`), tapi
 perlakukan PIN itu sebagai **sudah bocor**. Jangan menambah yang serupa.
 (Branch P0 2026-09-30 menghapusnya dari seeder; riwayat git tetap memuatnya.)
