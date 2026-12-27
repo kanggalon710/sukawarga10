@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AppSetting;
 use App\Models\Keluarga;
 use App\Models\User;
+use App\Services\MpwaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Hash;
@@ -84,6 +85,18 @@ class MpwaSenderTest extends TestCase
         $this->actingAs($this->secretary)->postJson('/mpwa/test', $data + ['api_key' => 'kunci-baru'])
             ->assertOk()->assertJson(['success' => true]);
         Http::assertSent(fn (HttpRequest $r) => $r['api_key'] === 'kunci-baru');
+    }
+
+    public function test_no_key_value_lets_a_foreign_sender_use_the_stored_key(): void
+    {
+        $data = ['test_number' => '6280000001111', 'sender' => self::FOREIGN];
+
+        foreach (['0', '', '  ', [], ['x'], null, false, (string) MpwaService::apiKey()] as $key) {
+            $this->actingAs($this->secretary)->postJson('/mpwa/test', $data + ['api_key' => $key]);
+        }
+
+        Http::assertNotSent(fn (HttpRequest $r) => $r['api_key'] === MpwaService::apiKey());
+        $this->actingAs($this->secretary)->postJson('/mpwa/test', ['sender' => [self::FOREIGN]] + $data)->assertStatus(422);
     }
 
     public function test_page_offers_exactly_the_configured_senders(): void

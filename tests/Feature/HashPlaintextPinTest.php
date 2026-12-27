@@ -141,6 +141,27 @@ class HashPlaintextPinTest extends TestCase
         $this->assertStringContainsString('format tidak dikenal: 1', $output);
     }
 
+    public function test_stored_spaces_do_not_lock_an_owner_out(): void
+    {
+        $this->account('uji_spasi', " 4821 \n");
+        $this->account('uji_hash_spasi', ' '.Hash::make('739154'));
+        $this->account('uji_kosong_spasi', '  ');
+
+        $this->migrate();
+
+        $this->assertLogin('uji_spasi', '4821', true);
+        $this->assertLogin('uji_hash_spasi', '739154', true);
+        $this->assertSame('  ', $this->storedPin('uji_kosong_spasi'));
+    }
+
+    public function test_an_md5_value_is_not_mistaken_for_a_pin(): void
+    {
+        $this->account('uji_md5', md5('4821'));
+
+        $this->assertStringContainsString('format tidak dikenal: 1', $this->migrate());
+        $this->assertSame(md5('4821'), $this->storedPin('uji_md5'));
+    }
+
     public function test_login_no_longer_accepts_a_plaintext_row(): void
     {
         $this->account('uji_polos', '4821');

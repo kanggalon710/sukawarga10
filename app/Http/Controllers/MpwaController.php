@@ -121,7 +121,10 @@ class MpwaController extends Controller
         // api_key dari form boleh (menguji kunci baru sebelum disimpan), tapi
         // tujuannya selalu host gateway tepercaya dari config, bukan pilihan
         // tenant, dan kunci tersimpan tidak pernah dikirim balik ke browser.
-        $apiKey = (string) ($request->input('api_key') ?: MpwaService::apiKey());
+        $request->validate(['api_key' => 'nullable|string|max:255', 'sender' => 'nullable|string|max:30']);
+        // One value decides both which key is used and whether the sender is checked.
+        $newKey = trim((string) $request->input('api_key'));
+        $apiKey = $newKey !== '' ? $newKey : (string) MpwaService::apiKey();
         $sender = (string) ($request->input('sender') ?: MpwaService::sender());
         $testNo = normalizeWa($request->input('test_number', ''));
 
@@ -131,7 +134,7 @@ class MpwaController extends Controller
 
         // A free sender is only for trying a new key + number before saving;
         // the stored key may only be used with a configured sender.
-        if (!$request->filled('api_key')) {
+        if ($newKey === '' || $newKey === (string) MpwaService::apiKey()) {
             $sender = MpwaService::allowedSender($sender);
             if ($sender === null) return $this->senderDitolak();
         }
