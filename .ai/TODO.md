@@ -47,7 +47,7 @@ diverifikasi dengan riwayat git baru dan dataset kosong.
 
 ### Tindak lanjut pengerasan 2026-12-27
 
-- [ ] Deploy: cadangkan database, periksa nomor surat ganda dulu, lalu migrate
+- [x] (2026-12-27) Deploy: cadangkan database, periksa nomor surat ganda dulu, lalu migrate
       (urutan dan kuerinya di PROGRESS 2026-12-27).
 - [ ] Baris lama audit_logs "Username tidak ditemukan: ..." di produksi masih bisa
       memuat PIN salah ketik. Butuh keputusan pemilik: samarkan atau biarkan.
@@ -485,3 +485,12 @@ Visi: `AI_AGENT_MULTI_TENANT_ARCHITECTURE.md`. Peta fase + statusnya:
 - **Memformat ulang seluruh repo dengan Pint.** Melanggar aturan "jangan
   memformat ulang baris yang tidak disentuh" dan akan menenggelamkan diff
   perbaikan keamanan di antara ribuan baris perubahan gaya.
+
+## Security audit 2026-12-04 follow-ups
+- [ ] Rotate the credentials listed in the audit report that belong to this app (see report).
+
+## Dari pemeriksaan 2026-12-27
+- [ ] Deploy `29b8c10` ke `sukawarga-demo.staisgarut.ac.id` (akun STAI). Server itu punya 4 berkas view/htaccess yang diubah langsung; bandingkan dulu.
+- [ ] Tanggal lahir anggota yang tidak valid (dikirim langsung) memberi 500; hash argon2 juga 500 saat login.
+- [ ] `/akun-saya` 404 di host platform dan desa.
+- [ ] Laporan: label piramida umur menimpa batang di 360px; label form, `h1`, dan kontras di beberapa halaman.

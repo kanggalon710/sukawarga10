@@ -3,7 +3,7 @@
 Catatan pekerjaan, terbaru di atas. Jelaskan KENAPA, bukan APA (git sudah mencatat apa).
 
 ## 2026-12-27 - Pengerasan keamanan dan data (7 butir)
-**Agen:** claude-opus-5-6 (Claude Code) | **Status:** selesai di `main` lokal, belum push/deploy
+**Agen:** claude-opus-5-6 (Claude Code) | **Status:** ter-deploy 2026-12-27 (`29b8c10`) di demo-sukawarga lalu desa.jabnet.id
 **Kenapa:** Menutup sisa temuan audit sebelum rilis berikutnya.
 **Perubahan:** dependensi Composer (Laravel 12.78.0, audit bersih); PIN polos di-hash lewat
 migrasi dan fallback login dihapus (fallback itu ternyata sudah mati: `Hash::check` melempar
@@ -15,7 +15,9 @@ menyimpan KK beserta anggota dalam satu transaksi; Laporan menampilkan "belum di
 nomorSurat, COUNT(*) FROM surats WHERE organization_id IS NOT NULL AND nomorSurat IS NOT NULL
 GROUP BY 1,2 HAVING COUNT(*)>1`; 3) composer install --no-dev, migrate --force, cache ulang.
 Migrasi surat berhenti tanpa mengubah data bila ada nomor ganda.
-**Verifikasi:** `php artisan test` 559 lulus; MariaDB 11.8 lokal, 12 proses x 15 surat: kode lama
+**Pemeriksa terpisah** menemukan Test Koneksi masih bisa memakai kunci tersimpan dari nomor tak terdaftar
+(`api_key` "0" atau `[]`) dan PIN berspasi tetap terkunci; keduanya ditutup di `29b8c10`, lalu PASS.
+**Verifikasi:** `php artisan test` 562 lulus; MariaDB 11.8 lokal, 12 proses x 15 surat: kode lama
 76 nomor untuk 180 surat, kode baru 180 nomor; browser 360/768/1280/1920.
 
 ## 2026-12-04 - Audit keamanan: scrub PIN lama dan cookie sesi aman
