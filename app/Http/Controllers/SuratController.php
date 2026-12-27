@@ -6,13 +6,19 @@ use App\Models\Surat;
 use App\Models\Keluarga;
 use App\Models\User;
 use App\Models\AppSetting;
+use App\Models\Organization;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
+use App\Services\TenantContext;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SuratController extends Controller
 {
+    private const PESAN_NOMOR_DIPAKAI = 'Nomor surat sudah dipakai surat lain.';
+
     public function index()
     {
         $user = auth()->user();
@@ -44,17 +50,6 @@ class SuratController extends Controller
             ? $request->pemohon_manual
             : $request->pemohon;
 
-        $tahun = date('Y');
-        $nomorUrut = Surat::where('tahun', $tahun)->max('nomorUrut') + 1;
-        // Nomor RW dari tenant request (dulu hardcode "RW10" untuk semua tenant).
-        $nomorSurat = sprintf('%03d/%s/RW%s/%s', $nomorUrut, $request->kodeSurat, wilayahTenant()['rw'], $tahun);
-        // Nomor hasil edit manual bisa sudah memakai nomor yang akan dihasilkan
-        // sekuens otomatis; geser urut sampai bebas bentrok (per tenant, via scope).
-        while (Surat::where('nomorSurat', $nomorSurat)->exists()) {
-            $nomorUrut++;
-            $nomorSurat = sprintf('%03d/%s/RW%s/%s', $nomorUrut, $request->kodeSurat, wilayahTenant()['rw'], $tahun);
-        }
-
         // Determine RT for the warga
         $rt = null;
         if ($isWarga) {
@@ -62,12 +57,8 @@ class SuratController extends Controller
             $rt = $keluarga->rt ?? $user->rt ?? null;
         }
 
-        $surat = Surat::create([
-            'surat_id'      => 'SRT-' . uniqid(),
+        $surat = $this->terbitkanDenganNomor([
             'kodeSurat'     => $request->kodeSurat,
-            'tahun'         => $tahun,
-            'nomorUrut'     => $nomorUrut,
-            'nomorSurat'    => $nomorSurat,
             'tanggal'       => now()->toDateString(),
             'pemohon'       => $pemohon,
             'keperluan'     => $request->keperluan,
@@ -76,6 +67,7 @@ class SuratController extends Controller
             'approval_step' => $isWarga ? 'diajukan' : 'selesai',
             'status'        => $isWarga ? 'draft' : 'selesai',
         ]);
+        $nomorSurat = $surat->nomorSurat;
 
         AuditLogService::log('create', 'surat', "Buat surat: $nomorSurat untuk $pemohon");
 
@@ -97,6 +89,46 @@ class SuratController extends Controller
         // Admin/pengurus → langsung cetak
         return redirect()->route('surat.cetak', $surat->id)
             ->with('success', "Surat $nomorSurat berhasil dibuat.");
+    }
+
+    /**
+     * Create a letter with the next free number of this tenant.
+     *
+     * Locking the tenant's organization row makes parallel requests queue up,
+     * so each one reads the sequence after the previous letter is committed.
+     * The lock must be the first statement: under MySQL REPEATABLE READ the
+     * snapshot is taken at the first plain read, which then sees that commit.
+     *
+     * A manual edit (update()) does not take the lock and can still claim the
+     * number in between. The unique index refuses the insert and we try again.
+     */
+    private function terbitkanDenganNomor(array $data): Surat
+    {
+        // Resolved out here: these may query, and nothing may read before the lock.
+        $rwId = app(TenantContext::class)->rw()?->id;
+        $nomorRw = wilayahTenant()['rw'];
+
+        $terbitkan = fn () => DB::transaction(function () use ($data, $rwId, $nomorRw) {
+            Organization::whereKey($rwId)->lockForUpdate()->first();
+
+            $tahun = date('Y');
+            $nomorUrut = Surat::where('tahun', $tahun)->max('nomorUrut');
+            // Nomor hasil edit manual bisa sudah memakai nomor berikutnya;
+            // geser urut sampai bebas bentrok (per tenant, via scope).
+            do {
+                $nomorUrut++;
+                $nomorSurat = sprintf('%03d/%s/RW%s/%s', $nomorUrut, $data['kodeSurat'], $nomorRw, $tahun);
+            } while (Surat::where('nomorSurat', $nomorSurat)->exists());
+
+            return Surat::create($data + [
+                'surat_id'   => 'SRT-' . uniqid(),
+                'tahun'      => $tahun,
+                'nomorUrut'  => $nomorUrut,
+                'nomorSurat' => $nomorSurat,
+            ]);
+        });
+
+        return retry(3, $terbitkan, 50, fn ($e) => $e instanceof UniqueConstraintViolationException);
     }
 
     public function approve(Request $request, $id)
@@ -240,14 +272,19 @@ class SuratController extends Controller
                 // tenant lain ikut menolak.
                 function ($attribute, $value, $fail) use ($surat) {
                     if (Surat::where('nomorSurat', $value)->whereKeyNot($surat->id)->exists()) {
-                        $fail('Nomor surat sudah dipakai surat lain.');
+                        $fail(self::PESAN_NOMOR_DIPAKAI);
                     }
                 }],
         ]);
 
         // nomorUrut/tahun sengaja tidak disentuh: nomor bebas belum tentu bisa
         // diurai, dan sekuens otomatis max(nomorUrut)+1 harus tetap monoton.
-        $surat->update($validated);
+        try {
+            $surat->update($validated);
+        } catch (UniqueConstraintViolationException) {
+            // Taken by another request after the check above.
+            return back()->withErrors(['nomorSurat' => self::PESAN_NOMOR_DIPAKAI])->withInput();
+        }
         AuditLogService::log('update', 'surat', 'Edit surat: ' . $surat->nomorSurat);
         return back()->with('success', 'Surat ' . $surat->nomorSurat . ' berhasil diperbarui.');
     }
