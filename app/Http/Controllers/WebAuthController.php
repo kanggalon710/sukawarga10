@@ -114,14 +114,9 @@ class WebAuthController extends Controller
                 ->withInput($request->only('username'));
         }
 
-        // Check PIN — only hashed comparison
-        $pinValid = Hash::check($request->pin, $user->pin);
-
-        // Auto-migrate legacy plaintext PIN (one-time): if hash fails, check plaintext then hash it
-        if (!$pinValid && strlen($user->pin) <= 6 && $user->pin === $request->pin) {
-            $user->update(['pin' => Hash::make($request->pin)]);
-            $pinValid = true;
-        }
+        // Hashes only. isHashed first: Hash::check throws on a value that is not
+        // a hash, which would answer with a 500 instead of a normal rejection.
+        $pinValid = Hash::isHashed($user->pin) && Hash::check($request->pin, $user->pin);
 
         if (!$pinValid) {
             \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, $decaySeconds);
