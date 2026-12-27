@@ -26,7 +26,7 @@ diverifikasi dengan riwayat git baru dan dataset kosong.
 - [ ] Putuskan pembersihan riwayat git publik yang pernah memuat data warga. Setelah
       itu rotasi semua rahasia yang mungkin pernah terekspos dan koordinasikan
       force-push dengan semua clone/deploy.
-- [ ] Perbarui `laravel/framework` minimal ke 12.69.0 dan `league/flysystem` ke
+- [x] (SELESAI 2026-12-27, 12.78.0, belum deploy) Perbarui `laravel/framework` minimal ke 12.69.0 dan `league/flysystem` ke
       versi yang menutup GHSA-jh5r-qr3c-85q8 dan GHSA-cxf4-7mrp-vvpr, lalu tes ulang.
 
 ### Tindak lanjut dari Phase 1 (2026-09-30)
@@ -35,15 +35,27 @@ diverifikasi dengan riwayat git baru dan dataset kosong.
       `~/cadangan/p0-2026-09-30/`). APP_DEBUG=false sudah; php.ini web 20M/20M/512M.
 - [ ] Isi kunci MPWA di Pengaturan > WhatsApp API (produksi belum punya kunci,
       WA tidak terkirim sampai diisi).
-- [ ] Broadcast WA masih menerima `sender` bebas dari daftar empat nomor yang
+- [x] (SELESAI 2026-12-27, belum deploy) Broadcast WA masih menerima `sender` bebas dari daftar empat nomor yang
       ditulis tetap di `MpwaController::index`; batasi ke sender tenant.
 - [ ] Persetujuan pendaftaran masih mengirim PIN awal lewat WA (bukan pintu
       publik; bila gagal kirim, warga kini bisa memakai lupa PIN).
-- [ ] Audit login masih mencatat username yang dicoba (bisa berisi PIN salah ketik).
-- [ ] Form tambah KK tidak memulihkan isian (`old()`) setelah galat validasi;
+- [x] (SELESAI 2026-12-27, belum deploy) Audit login masih mencatat username yang dicoba (bisa berisi PIN salah ketik).
+- [x] (SELESAI 2026-12-27, belum deploy) Form tambah KK tidak memulihkan isian (`old()`) setelah galat validasi;
       kini ada ringkasan galat, pemulihan isian menyusul di fase aksesibilitas.
 - [ ] `ringkasan-galat`/`unggah-dokumen-kk`: modal login/daftar lain masih 14px
       dan tombol tutup 32px (hanya modal lupa PIN yang sudah diperbaiki).
+
+### Tindak lanjut pengerasan 2026-12-27
+
+- [ ] Deploy: cadangkan database, periksa nomor surat ganda dulu, lalu migrate
+      (urutan dan kuerinya di PROGRESS 2026-12-27).
+- [ ] Baris lama audit_logs "Username tidak ditemukan: ..." di produksi masih bisa
+      memuat PIN salah ketik. Butuh keputusan pemilik: samarkan atau biarkan.
+- [ ] Impor CSV anggota menulis 'L' untuk kepala keluarga bila kolom L/P kosong
+      (menimpa nilai lama), dan ekspor menulis 'L' untuk anggota yang kosong
+      (`ExportImportController`). Laporan tidak bisa mengenali tebakan ini.
+- [ ] Nomor surat terakhir yang dihapus akan dipakai lagi oleh surat berikutnya.
+- [ ] Form ubah KK belum memulihkan isian setelah galat (hanya form tambah).
 
 ### Tindak lanjut instalasi demo (2026-09-30)
 
@@ -68,7 +80,7 @@ diverifikasi dengan riwayat git baru dan dataset kosong.
 - [ ] Tambahkan pagination pada semua daftar yang dapat tumbuh.
 - [ ] Keraskan pembaru aplikasi: validasi branch/working tree, catat commit rollback,
       rate-limit aksi. (Output shell mentah ke browser SUDAH ditutup di branch P0.)
-- [ ] Selesaikan race nomor surat dan NIK dengan constraint/locking setelah data lama
+- [ ] (Nomor surat SELESAI 2026-12-27; sisa: NIK) Selesaikan race nomor surat dan NIK dengan constraint/locking setelah data lama
       dibersihkan.
 
 ### P2 - aksesibilitas, reuse, dan dokumentasi
@@ -299,7 +311,7 @@ Visi: `AI_AGENT_MULTI_TENANT_ARCHITECTURE.md`. Peta fase + statusnya:
       tidak masuk AuditLog. Butuh minimal: pindah anggota antar-KK lewat UI, dan hapus KK yang
       menolak jalan bila masih dirujuk iuran/transaksi/akun.
 
-- [ ] **Laporan diam-diam menebak jenis kelamin kepala keluarga.**
+- [x] (SELESAI 2026-12-27, belum deploy) **Laporan diam-diam menebak jenis kelamin kepala keluarga.**
       `LaporanController` memakai `$kk->jenisKelaminKK ?? 'L'`, jadi KK tanpa
       jenis kelamin dihitung laki-laki tanpa peringatan apa pun. Di RW 07 ada
       2 KK seperti itu dan setidaknya satu perempuan menurut NIK-nya, jadi
@@ -384,7 +396,7 @@ Visi: `AI_AGENT_MULTI_TENANT_ARCHITECTURE.md`. Peta fase + statusnya:
       Ditunda dari rilis logo/nomor/alamat_rw supaya rilis tetap kecil.
       Pola yang disepakati untuk ditiru: template WA broadcast
       (`mpwa_templates` JSON di AppSetting, MpwaController).
-- [ ] **Index unik nomorSurat per tenant (2026-08-17).** Cek duplikat nomor
+- [x] (SELESAI 2026-12-27, belum deploy) **Index unik nomorSurat per tenant (2026-08-17).** Cek duplikat nomor
       saat ini hanya di aplikasi (closure validasi + guard di store());
       race dua request bersamaan masih bisa lolos. Index unik butuh bersih-
       bersih duplikat lama dulu (nomorSurat nullable, data lama mungkin

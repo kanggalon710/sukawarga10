@@ -2,6 +2,22 @@
 
 Catatan pekerjaan, terbaru di atas. Jelaskan KENAPA, bukan APA (git sudah mencatat apa).
 
+## 2026-12-27 - Pengerasan keamanan dan data (7 butir)
+**Agen:** claude-opus-5-6 (Claude Code) | **Status:** selesai di `main` lokal, belum push/deploy
+**Kenapa:** Menutup sisa temuan audit sebelum rilis berikutnya.
+**Perubahan:** dependensi Composer (Laravel 12.78.0, audit bersih); PIN polos di-hash lewat
+migrasi dan fallback login dihapus (fallback itu ternyata sudah mati: `Hash::check` melempar
+galat, jadi akun ber-PIN polos mendapat 500); username yang diketik tidak lagi masuk audit log;
+Broadcast WA hanya dari pengirim terdaftar (`services.mpwa.senders`, env `MPWA_SENDERS`); nomor
+surat memakai kunci baris organisasi + index unik; form tambah KK mengembalikan isian dan
+menyimpan KK beserta anggota dalam satu transaksi; Laporan menampilkan "belum diisi".
+**Deploy:** 1) cadangkan database; 2) pastikan kueri ini kosong: `SELECT organization_id,
+nomorSurat, COUNT(*) FROM surats WHERE organization_id IS NOT NULL AND nomorSurat IS NOT NULL
+GROUP BY 1,2 HAVING COUNT(*)>1`; 3) composer install --no-dev, migrate --force, cache ulang.
+Migrasi surat berhenti tanpa mengubah data bila ada nomor ganda.
+**Verifikasi:** `php artisan test` 559 lulus; MariaDB 11.8 lokal, 12 proses x 15 surat: kode lama
+76 nomor untuk 180 surat, kode baru 180 nomor; browser 360/768/1280/1920.
+
 ## 2026-12-04 - Audit keamanan: scrub PIN lama dan cookie sesi aman
 **Agen:** claude-sonnet-5-5 (Claude Code) | **Status:** selesai di branch `security-audit-2026-12`
 **Kenapa:** PIN seeder lama sudah publik tetapi masih tertulis di dokumen dan tes. Kini dokumen memakai `<ADMIN_PIN>` dan tes membandingkan dengan satu konstanta; `.env.example` menyalakan `SESSION_SECURE_COOKIE=true`.
