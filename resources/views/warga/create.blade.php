@@ -88,7 +88,7 @@
 <form action="{{ route('warga.store') }}" method="POST" id="wargaForm" novalidate enctype="multipart/form-data">
 @csrf
 <div style="max-width:640px;">
-@include('partials.ringkasan-galat', ['catatan' => 'Isian formulir perlu diisi ulang; berkas yang ditolak tidak disimpan.'])
+@include('partials.ringkasan-galat', ['catatan' => 'Isian Anda sudah dikembalikan. Berkas tidak ikut tersimpan, pilih ulang di langkah Dokumen.'])
 
 {{-- ══════════════════════════════ STEP 1: IDENTITAS ══════════════════════════════ --}}
 <div id="step1" class="step-panel">
@@ -599,5 +599,37 @@ function updateJiwaCount() {
     const jiwaInput = document.querySelector('input[name="jumlahAnggota"]');
     if (jiwaInput) jiwaInput.value = 1 + count; // 1 kepala + anggota
 }
+
+// ─── Restore input after a rejected submit ───
+// One pass by field name instead of old() on every field: the member rows only
+// exist in this script, and a new field is covered without extra work.
+const isianLama = @json(session()->hasOldInput() ? \Illuminate\Support\Arr::except(old(), '_token') : null);
+
+function pulihkanIsian(lama) {
+    (lama.anggota_nama || []).forEach(() => addAnggotaRow());
+
+    const urutan = {};
+    for (const el of document.getElementById('wargaForm').elements) {
+        if (!el.name || el.name === '_token' || el.type === 'file') continue;
+        const daftar = el.name.endsWith('[]');
+        const nilai = lama[daftar ? el.name.slice(0, -2) : el.name];
+        if (el.type === 'checkbox') {
+            el.checked = daftar ? (nilai || []).includes(el.value) : nilai != null;
+        } else if (daftar) {
+            const i = urutan[el.name] = (urutan[el.name] ?? -1) + 1;
+            el.value = nilai?.[i] ?? '';
+        } else {
+            el.value = nilai ?? '';
+        }
+    }
+
+    updateDigit(document.getElementById('fNoKK'), 'ctrKK', 16);
+    updateDigit(document.getElementById('fNIK'), 'ctrNIK', 16);
+    maxStepReached = 5; // every step may hold restored input
+    goStep(@json($errors->hasAny(array_keys(\App\Services\PenyimpanBerkas::KOLOM_KK)) ? 5 : 1));
+    if (currentStep === 1) validateStep1();
+}
+
+if (isianLama) pulihkanIsian(isianLama);
 </script>
 @endsection

@@ -8,6 +8,7 @@ use App\Models\Anggota;
 use App\Services\AuditLogService;
 use App\Services\PemeriksaNikWarga;
 use App\Services\PenyimpanBerkas;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class KeluargaController extends Controller
@@ -67,6 +68,9 @@ class KeluargaController extends Controller
         if ($pesan = PemeriksaNikWarga::periksaNik($request->input('nik'))) {
             return back()->withErrors(['nik' => $pesan])->withInput();
         }
+        if ($pesan = $this->periksaAnggotaBaru($request)) {
+            return back()->withErrors(['anggota' => $pesan])->withInput();
+        }
         $data['noKK'] = normalisasiIdentitas($request->input('noKK'));
         $data['nik'] = normalisasiIdentitas($request->input('nik'));
 
@@ -117,15 +121,59 @@ class KeluargaController extends Controller
         $data['tags'] = array_filter($request->input('tags', []));
 
         // Berkas lewat satu pipeline (sniff isi, batas ukuran, disk privat).
-        // Bila baris KK gagal dibuat, berkas yang telanjur tersimpan dihapus.
+        // KK dan anggotanya tersimpan bersama atau tidak sama sekali; bila
+        // gagal, berkas yang telanjur tersimpan ikut dihapus.
         $penyimpan = app(PenyimpanBerkas::class);
         $berkas = $penyimpan->simpanDariRequest($request, PenyimpanBerkas::KOLOM_KK);
         try {
-            $kk = Keluarga::create(array_merge($data, $berkas));
+            $anggotaCount = DB::transaction(fn () => $this->simpanKkBaru($request, array_merge($data, $berkas)));
         } catch (\Throwable $e) {
             $penyimpan->hapusBerkasKeluarga([$berkas]);
             throw $e;
         }
+
+        AuditLogService::log('create', 'warga', 'Tambah warga: ' . $data['nama'] . ' RT ' . $data['rt'] . ($anggotaCount ? " + {$anggotaCount} anggota" : ''));
+        $msg = 'Data Keluarga '. $data['nama'] .' berhasil ditambahkan!';
+        if ($anggotaCount) $msg .= " ({$anggotaCount} anggota keluarga ditambahkan)";
+        return redirect()->route('warga.index')->with('success', $msg);
+    }
+
+    /**
+     * Check every member in the add-family form before anything is saved. The
+     * form is `novalidate`, so the required selects are checked here; a missing
+     * gender would otherwise end in a 500 (NOT NULL column). The NIK check
+     * includes the same number entered twice within the form itself.
+     */
+    private function periksaAnggotaBaru(Request $request): ?string
+    {
+        $dipakai = array_filter([normalisasiIdentitas($request->input('nik'))]);
+        $nik = $request->input('anggota_nik', []);
+        foreach ($request->input('anggota_nama', []) as $i => $nama) {
+            if (empty(trim($nama))) continue;
+            if (! in_array($request->input("anggota_jk.{$i}"), ['L', 'P'], true)) {
+                return 'Anggota ' . $nama . ': jenis kelamin belum dipilih.';
+            }
+            if (! $request->filled("anggota_status.{$i}")) {
+                return 'Anggota ' . $nama . ': status dalam KK belum dipilih.';
+            }
+            if ($pesan = PemeriksaNikWarga::periksaNik($nik[$i] ?? null)) {
+                return 'Anggota ' . $nama . ': ' . $pesan;
+            }
+            $bersih = normalisasiIdentitas($nik[$i] ?? null);
+            if ($bersih === null) continue;
+            if (in_array($bersih, $dipakai, true)) {
+                return 'Anggota ' . $nama . ': NIK ini diisi lebih dari sekali di formulir.';
+            }
+            $dipakai[] = $bersih;
+        }
+
+        return null;
+    }
+
+    /** Create the family with the members from the form; returns the member count. */
+    private function simpanKkBaru(Request $request, array $data): int
+    {
+        $kk = Keluarga::create($data);
 
         // Handle inline anggota from create form
         $anggotaNames = $request->input('anggota_nama', []);
@@ -144,11 +192,6 @@ class KeluargaController extends Controller
             $phasil = $request->input('anggota_penghasilan', []);
             foreach ($anggotaNames as $i => $nama) {
                 if (empty(trim($nama))) continue;
-                // NIK anggota diperiksa juga: duplikat paling sering lahir di sini,
-                // saat satu orang didaftarkan sebagai anggota di dua KK berbeda.
-                if ($pesan = PemeriksaNikWarga::periksaNik($nik[$i] ?? null)) {
-                    return back()->withErrors(['nik' => 'Anggota ' . $nama . ': ' . $pesan])->withInput();
-                }
                 $kk->anggota()->create([
                     // anggota_id NOT NULL + UNIQUE tanpa default: tanpa baris ini
                     // MySQL menolak insert (1364). Pakai uuid, bukan uniqid(), karena
@@ -174,10 +217,7 @@ class KeluargaController extends Controller
             $kk->update(['jumlahAnggota' => 1 + $anggotaCount]);
         }
 
-        AuditLogService::log('create', 'warga', 'Tambah warga: ' . $data['nama'] . ' RT ' . $data['rt'] . ($anggotaCount ? " + {$anggotaCount} anggota" : ''));
-        $msg = 'Data Keluarga '. $data['nama'] .' berhasil ditambahkan!';
-        if ($anggotaCount) $msg .= " ({$anggotaCount} anggota keluarga ditambahkan)";
-        return redirect()->route('warga.index')->with('success', $msg);
+        return $anggotaCount;
     }
 
     public function edit($id) {
