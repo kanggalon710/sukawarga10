@@ -486,11 +486,8 @@ Visi: `AI_AGENT_MULTI_TENANT_ARCHITECTURE.md`. Peta fase + statusnya:
   memformat ulang baris yang tidak disentuh" dan akan menenggelamkan diff
   perbaikan keamanan di antara ribuan baris perubahan gaya.
 
-## Security audit 2026-12-04 follow-ups
-- [ ] Rotate the credentials listed in the audit report that belong to this app (see report).
 
 ## Dari pemeriksaan 2026-12-27
-- [ ] Deploy `29b8c10` ke `sukawarga-demo.staisgarut.ac.id` (akun STAI). Server itu punya 4 berkas view/htaccess yang diubah langsung; bandingkan dulu.
 - [ ] Tanggal lahir anggota yang tidak valid (dikirim langsung) memberi 500; hash argon2 juga 500 saat login.
 - [ ] `/akun-saya` 404 di host platform dan desa.
 - [ ] Laporan: label piramida umur menimpa batang di 360px; label form, `h1`, dan kontras di beberapa halaman.

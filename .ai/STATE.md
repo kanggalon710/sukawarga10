@@ -52,14 +52,11 @@ Tidak ada pekerjaan setengah jadi. Berikutnya: Phase 2 dari
 - `DemoSeeder` menghapus SEMUA domain di DB-nya; pengamannya APP_URL==DEMO_HOST + DB kosong.
 - Tes yang memakai `Http::fake` dua kali: stub pertama menang; pakai closure bersaklar.
 - `.env.example` kini `SESSION_SECURE_COOKIE=true`: dev lokal lewat http:// wajib menimpanya ke false.
-- DUA repo GitHub: `origin` di sini = `JABNET-ID/sukawarga-stai-demo` (dipakai `sukawarga-demo.staisgarut.ac.id`,
-  masih di `2d7aced`); server desa/demo menarik `kanggalon710/sukawarga10` branch `production`. Push ke keduanya.
+- JANGAN tulis catatan keamanan di sini: `kanggalon710/sukawarga10` publik. Simpan di folder workspace, di luar repo.
+- DUA repo GitHub: `origin` di sini = `JABNET-ID/sukawarga-stai-demo` (dipakai `sukawarga-demo.staisgarut.ac.id`); server desa/demo menarik `kanggalon710/sukawarga10` branch `production`. Push ke keduanya.
 - Deploy lewat SSH, bukan tombol Pembaruan: bila `migrate` gagal di sana, klik berikutnya bilang "sudah terbaru".
 
 ## Recently touched
 claude-opus-5-6 (Claude Code), 2026-12-27: lihat PROGRESS 2026-12-27. Cadangan database sebelum deploy:
 `~/backups/desa/` di server. Berkas `stai-garut-r-7095b88a.webp` milik pengguna, tidak disentuh.
 
-## Security audit 2026-12-04
-Live super admin rows were reset to the owner's password (hashed, verified with Hash::check); old hashes are backed up owner-only under ~/backups/security-audit-2026-12/ on the server account.
-Full findings and the credential rotation list: SECURITY-AUDIT-2026-12.md (in the Website workspace folder, outside any repo)
