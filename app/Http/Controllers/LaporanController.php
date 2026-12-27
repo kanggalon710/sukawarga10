@@ -9,6 +9,23 @@ use Illuminate\Support\Facades\DB;
 
 class LaporanController extends Controller
 {
+    /** Gender code => column in the per-RT table. */
+    private const KOLOM_JK = ['L' => 'laki', 'P' => 'perempuan', 'tanpaJk' => 'tanpaJk'];
+
+    /**
+     * 'L', 'P', or 'tanpaJk' when the gender is not filled in or unreadable.
+     * Stored values are L/P or Laki-laki/Perempuan. Never guess: a guess
+     * silently shifts the L/P split of the whole report.
+     */
+    private static function kodeJk(?string $nilai): string
+    {
+        return match (strtoupper(substr(trim((string) $nilai), 0, 1))) {
+            'L' => 'L',
+            'P' => 'P',
+            default => 'tanpaJk',
+        };
+    }
+
     public function index(Request $request, $tab = null)
     {
         $tahun = $request->get('tahun', date('Y'));
@@ -68,25 +85,19 @@ class LaporanController extends Controller
             foreach ($keluargas as $kk) {
                 $rt = $kk->rt;
                 if (!isset($populasiRT[$rt])) {
-                    $populasiRT[$rt] = ['rt' => $rt, 'kk' => 0, 'jiwa' => 0, 'laki' => 0, 'perempuan' => 0];
+                    $populasiRT[$rt] = ['rt' => $rt, 'kk' => 0, 'jiwa' => 0, 'laki' => 0, 'perempuan' => 0, 'tanpaJk' => 0];
                 }
                 $populasiRT[$rt]['kk']++;
                 $populasiRT[$rt]['jiwa'] += 1 + ($kk->anggota_count ?? 0);
                 // Kepala keluarga ikut dihitung L/P - dulu hanya anggota,
                 // sehingga total gender tidak pernah mencapai total jiwa.
-                // Null mengikuti konvensi importer (default L), sama dengan
-                // blok piramida di bawah.
-                $populasiRT[$rt][strtolower(substr($kk->jenisKelaminKK ?? 'L', 0, 1)) === 'p' ? 'perempuan' : 'laki']++;
+                $populasiRT[$rt][self::KOLOM_JK[self::kodeJk($kk->jenisKelaminKK)]]++;
             }
             // Count L/P per RT from anggotas
             foreach ($anggotas as $a) {
                 $keluarga = $keluargas->firstWhere('keluarga_id', $a->keluarga_id);
                 if ($keluarga && isset($populasiRT[$keluarga->rt])) {
-                    if (strtolower(substr($a->jenisKelamin ?? '', 0, 1)) === 'l') {
-                        $populasiRT[$keluarga->rt]['laki']++;
-                    } else {
-                        $populasiRT[$keluarga->rt]['perempuan']++;
-                    }
+                    $populasiRT[$keluarga->rt][self::KOLOM_JK[self::kodeJk($a->jenisKelamin)]]++;
                 }
             }
             ksort($populasiRT);
@@ -95,6 +106,7 @@ class LaporanController extends Controller
             $demografi['totalJiwa'] = collect($populasiRT)->sum('jiwa');
             $demografi['totalLaki'] = collect($populasiRT)->sum('laki');
             $demografi['totalPerempuan'] = collect($populasiRT)->sum('perempuan');
+            $demografi['totalTanpaJk'] = collect($populasiRT)->sum('tanpaJk');
 
             // === 2. KONDISI RUMAH & SANITASI (Deep) ===
             $statusRumah = $keluargas->groupBy('statusRumah')->map->count()->sortDesc();
@@ -270,7 +282,7 @@ class LaporanController extends Controller
             // Initialize pyramid: each category has L and P counts
             $piramida = [];
             foreach ($ageCategories as $label => $range) {
-                $piramida[$label] = ['L' => 0, 'P' => 0, 'total' => 0];
+                $piramida[$label] = ['L' => 0, 'P' => 0, 'tanpaJk' => 0, 'total' => 0];
             }
 
             $allAges = []; // Collect all ages for stats
@@ -282,7 +294,7 @@ class LaporanController extends Controller
                 $withBirthDate++;
                 $age = \Carbon\Carbon::parse($a->tanggalLahir)->age;
                 $allAges[] = $age;
-                $gender = strtolower(substr($a->jenisKelamin ?? '', 0, 1)) === 'l' ? 'L' : 'P';
+                $gender = self::kodeJk($a->jenisKelamin);
 
                 // Classify into age category
                 foreach ($ageCategories as $label => $range) {
@@ -314,7 +326,7 @@ class LaporanController extends Controller
                 $withBirthDate++;
                 $age = $kk->tanggalLahirKK->age;
                 $allAges[] = $age;
-                $gender = strtolower(substr($kk->jenisKelaminKK ?? 'L', 0, 1)) === 'p' ? 'P' : 'L';
+                $gender = self::kodeJk($kk->jenisKelaminKK);
 
                 foreach ($ageCategories as $label => $range) {
                     if ($age >= $range[0] && $age <= $range[1]) {

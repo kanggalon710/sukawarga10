@@ -205,6 +205,12 @@
                 <div class="bi-stat__val t-title t-num"><i class="fas fa-venus" aria-hidden="true"></i>{{ number_format($demografi['totalPerempuan'], 0, ',', '.') }}</div>
                 <div class="bi-stat__lbl t-label">Perempuan</div>
             </div>
+            @if($demografi['totalTanpaJk'] > 0)
+            <div class="bi-stat bi-stat--sisa">
+                <div class="bi-stat__val t-title t-num"><i class="fas fa-circle-question" aria-hidden="true"></i>{{ number_format($demografi['totalTanpaJk'], 0, ',', '.') }}</div>
+                <div class="bi-stat__lbl t-label">Belum diisi (L/P)</div>
+            </div>
+            @endif
         </div>
     </div>
 </section>
@@ -219,7 +225,8 @@
             foreach ($demografi['populasiRT'] as $pop) {
                 $key = biRT($pop['rt']);
                 $popItems[$key] = $pop['jiwa'];
-                $popMeta[$key] = $pop['kk'] . ' KK' . (($pop['laki'] + $pop['perempuan']) > 0 ? ' · L ' . $pop['laki'] . ' / P ' . $pop['perempuan'] : '');
+                $popMeta[$key] = $pop['kk'] . ' KK' . (($pop['laki'] + $pop['perempuan']) > 0 ? ' · L ' . $pop['laki'] . ' / P ' . $pop['perempuan'] : '')
+                    . ($pop['tanpaJk'] > 0 ? ' · belum diisi ' . $pop['tanpaJk'] : '');
             }
         @endphp
         {!! biRanked($popItems, $demografi['totalJiwa'], ['mode' => 'single', 'fill' => 'bi-fill--rank1', 'meta' => $popMeta]) !!}
@@ -438,6 +445,10 @@
                 <div><span><i class="fas fa-venus bi-ico" aria-hidden="true"></i> Perempuan</span></div>
             </div>
         </div>
+        @php $tanpaJk = array_sum(array_column($demografi['piramida'], 'tanpaJk')); @endphp
+        @if($tanpaJk > 0)
+        <p class="bi-block__desc t-meta" style="margin:12px 0 0;">{{ $tanpaJk }} jiwa belum diisi jenis kelaminnya, jadi tidak masuk batang di atas. Lengkapi lewat menu Data Warga.</p>
+        @endif
     </div>
 
     <div class="bi-block">
@@ -453,7 +464,8 @@
             $umurItems = []; $umurMeta = [];
             foreach ($demografi['piramida'] as $label => $d) {
                 $umurItems[$label] = $d['total'];
-                $umurMeta[$label] = ($catDesc[$label] ?? '') . ' · L ' . $d['L'] . ' / P ' . $d['P'];
+                $umurMeta[$label] = ($catDesc[$label] ?? '') . ' · L ' . $d['L'] . ' / P ' . $d['P']
+                    . ($d['tanpaJk'] > 0 ? ' · belum diisi ' . $d['tanpaJk'] : '');
             }
         @endphp
         {!! biRanked($umurItems, $demografi['withBirthDate'], ['mode' => 'single', 'fill' => 'bi-fill--rank2', 'meta' => $umurMeta]) !!}

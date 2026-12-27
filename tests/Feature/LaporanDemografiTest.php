@@ -83,4 +83,46 @@ class LaporanDemografiTest extends TestCase
         $this->assertSame(['laki' => 0, 'perempuan' => 1],
             ['laki' => $perRT['02']['laki'], 'perempuan' => $perRT['02']['perempuan']]);
     }
+
+    public function test_missing_gender_is_reported_as_not_filled_in(): void
+    {
+        $org = Organization::where('slug', 'rw-01-cibunar')->value('id');
+        // [head, member] (the member column is NOT NULL): null, empty and unreadable values are all "not filled in".
+        foreach ([[null, ''], ['', '-'], ['L', ''], ['P', 'Laki-laki']] as $i => [$head, $member]) {
+            $kk = new Keluarga([
+                'keluarga_id' => "kk_jk{$i}", 'nama' => "Kepala Uji {$i}", 'alamat' => 'Jl. Uji',
+                'rt' => '01', 'status' => 'aktif', 'jenisKelaminKK' => $head, 'tanggalLahirKK' => '1980-01-01',
+            ]);
+            $kk->organization_id = $org;
+            $kk->saveQuietly();
+            (new Anggota([
+                'anggota_id' => "a_jk{$i}", 'keluarga_id' => "kk_jk{$i}", 'nama' => "Anggota Uji {$i}",
+                'jenisKelamin' => $member, 'statusKeluarga' => 'Anak', 'tanggalLahir' => '1980-01-01',
+            ]))->saveQuietly();
+        }
+
+        $response = $this->actingAs($this->admin)
+            ->get('https://cibunar-rw01.desa.jabnet.id/laporan/demografi')->assertOk();
+        $d = $response->viewData('demografi');
+
+        $this->assertSame([2, 1, 5], [$d['totalLaki'], $d['totalPerempuan'], $d['totalTanpaJk']]);
+        $this->assertSame($d['totalJiwa'], $d['totalLaki'] + $d['totalPerempuan'] + $d['totalTanpaJk']);
+
+        $rt = $d['populasiRT'][0];
+        $this->assertSame([2, 1, 5], [$rt['laki'], $rt['perempuan'], $rt['tanpaJk']]);
+
+        // Everybody still counts by age; only the bars leave the unknown out.
+        $ages = collect($d['piramida']);
+        $this->assertSame([2, 1, 5, 8],
+            [$ages->sum('L'), $ages->sum('P'), $ages->sum('tanpaJk'), $ages->sum('total')]);
+
+        $response->assertSee('Belum diisi')->assertSee('belum diisi 5')
+            ->assertSee('5 jiwa belum diisi jenis kelaminnya');
+    }
+
+    public function test_complete_data_shows_no_missing_gender_notice(): void
+    {
+        $this->actingAs($this->admin)->get('https://cibunar-rw01.desa.jabnet.id/laporan/demografi')
+            ->assertOk()->assertDontSee('elum diisi');
+    }
 }
