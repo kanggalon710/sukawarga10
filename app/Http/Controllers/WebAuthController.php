@@ -102,7 +102,8 @@ class WebAuthController extends Controller
 
         if (!$user) {
             \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, $decaySeconds);
-            AuditLogService::log('login_failed', 'auth', 'Username tidak ditemukan: ' . $request->username . ' (IP: ' . $request->ip() . ')');
+            // The typed value is left out: people enter their PIN or NIK here by mistake.
+            AuditLogService::log('login_failed', 'auth', 'Username tidak ditemukan (IP: ' . $request->ip() . ')');
             return back()->with('error', 'Username atau PIN salah')->withInput($request->only('username'));
         }
 
