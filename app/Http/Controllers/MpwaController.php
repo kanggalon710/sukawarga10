@@ -95,18 +95,24 @@ class MpwaController extends Controller
         $settings       = AppSetting::semuaEfektif();
         $templates      = $this->getAllTemplates();
 
-        // Active senders — show DB sender first, then others
         $savedSender = $settings['mpwa_sender'] ?? '';
         $senders = [];
-        if ($savedSender) $senders[$savedSender] = $savedSender . ' (Terkonfigurasi)';
-        foreach (['6289630599885','6285121950670','6281399101416','628235850696'] as $n) {
-            if (!isset($senders[$n])) $senders[$n] = $n;
+        foreach (MpwaService::allowedSenders() as $n) {
+            $senders[$n] = $n === $savedSender ? $n . ' (Terkonfigurasi)' : $n;
         }
 
         return view('admin.mpwa', compact(
             'totalTunggakan','tunggakanSampah','tunggakanPadaringan',
             'wargaList','settings','senders','savedSender','templates'
         ));
+    }
+
+    private function senderDitolak()
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Nomor pengirim tidak terdaftar. Simpan dulu nomornya di Pengaturan > WhatsApp API.',
+        ], 422);
     }
 
     // ── Test Connection ───────────────────────────────────────────────────────
@@ -122,6 +128,13 @@ class MpwaController extends Controller
         if (!$apiKey) return response()->json(['success' => false, 'message' => 'API Key belum dikonfigurasi di Pengaturan.']);
         if (!$sender) return response()->json(['success' => false, 'message' => 'Nomor Pengirim belum dikonfigurasi di Pengaturan.']);
         if (!$testNo) return response()->json(['success' => false, 'message' => 'Nomor tujuan test tidak valid.']);
+
+        // A free sender is only for trying a new key + number before saving;
+        // the stored key may only be used with a configured sender.
+        if (!$request->filled('api_key')) {
+            $sender = MpwaService::allowedSender($sender);
+            if ($sender === null) return $this->senderDitolak();
+        }
 
         $hasil = MpwaService::kirimPesan(
             $testNo,
@@ -150,9 +163,11 @@ class MpwaController extends Controller
 
         $pesan         = $request->pesan;
         $target        = $request->target;
-        $sender        = $request->sender;
+        $sender        = MpwaService::allowedSender($request->sender);
         $customNumbers = $request->input('custom_numbers', []);
         $buttonTexts   = array_slice(array_filter($request->input('buttons', []), fn($b) => !empty(trim($b))), 0, 3);
+
+        if ($sender === null) return $this->senderDitolak();
 
         $apiKey = MpwaService::apiKey();
         if (!$apiKey) return response()->json(['success' => false, 'message' => 'API Key MPWA belum dikonfigurasi. Buka Pengaturan → WhatsApp API.']);

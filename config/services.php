@@ -34,6 +34,9 @@ return [
     'mpwa' => [
         'url' => env('MPWA_API_URL', 'https://mpwa.jabnet.id'),
         'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('MPWA_ALLOWED_HOSTS', 'mpwa.jabnet.id'))))),
+        // Sender devices every tenant may use besides its own `mpwa_sender`
+        // setting. Broadcasts from any other number are refused.
+        'senders' => array_values(array_filter(array_map('trim', explode(',', (string) env('MPWA_SENDERS', '6289630599885,6285121950670,6281399101416,628235850696'))))),
     ],
 
     'slack' => [

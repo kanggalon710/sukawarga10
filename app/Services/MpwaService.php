@@ -59,6 +59,37 @@ class MpwaService
     }
 
     /**
+     * Senders this tenant may use: its saved number first, then the shared
+     * ones from config. Values are returned as configured, without duplicates.
+     *
+     * @return list<string>
+     */
+    public static function allowedSenders(): array
+    {
+        $senders = [];
+        foreach ([self::sender(), ...(array) config('services.mpwa.senders', [])] as $number) {
+            $key = normalizeWa($number);
+            if ($key !== null) {
+                $senders[$key] ??= (string) $number;
+            }
+        }
+
+        return array_values($senders);
+    }
+
+    /** The configured form of $number, or null when it is not an allowed sender. */
+    public static function allowedSender(string $number): ?string
+    {
+        foreach (self::allowedSenders() as $sender) {
+            if (normalizeWa($sender) === normalizeWa($number)) {
+                return $sender;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Base URL gateway dari config, atau null bila tidak lolos allow-list.
      *
      * Dulu bisa ditimpa tenant lewat setting `mpwa_api_url`, sehingga kunci
